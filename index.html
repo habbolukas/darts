@@ -101,6 +101,18 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
 #setup:has(#modeField:not(.hidden)) #extraPlayers{gap:4px 12px}
 #setup:has(#modeField:not(.hidden)) #extraPlayers:empty{display:none}
 @media(max-height:700px){#setup:has(#modeField:not(.hidden)){padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));gap:4px}#setup:has(#modeField:not(.hidden)) .field label{font-size:11px}#setup:has(#modeField:not(.hidden)) h1{margin:0}}
+
+/* V26: eight player fields per page, rules always visible */
+#setup:has(#modeField:not(.hidden)) #extraPlayers:not(:empty){display:contents}
+#setup:has(#modeField:not(.hidden)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto minmax(0,1fr) auto;align-content:stretch;gap:4px 12px;padding-top:4px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+#setup:has(#modeField:not(.hidden)) > :is(h1,#countField,.setup-grid,.page-nav,#startBtn){grid-column:1/-1}
+#setup:has(#modeField:not(.hidden)) > .setup-grid{align-content:space-evenly;gap:3px 12px}
+#setup:has(#modeField:not(.hidden)) input,#setup:has(#modeField:not(.hidden)) select{height:clamp(23px,3.8dvh,38px);min-height:clamp(23px,3.8dvh,38px);max-height:clamp(23px,3.8dvh,38px);padding:2px 6px}
+#setup:has(#modeField:not(.hidden)) .field label{font-size:11px;margin-bottom:1px}
+#setup:has(#modeField:not(.hidden)) #countField{margin:0}
+#setup:has(#modeField:not(.hidden)) h1{margin:0}
+#setup:has(#modeField:not(.hidden)) .page-nav{margin:0}
+#setup:has(#modeField:not(.hidden)):has(> .page-nav:not(.hidden)){grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
 </style>
 </head>
 <body>
@@ -112,7 +124,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
   <div id="tourNameField" class="field hidden"><label>Tournament name</label><input id="tourName" maxlength="60" placeholder="Saturday Darts"></div><div class="field hidden" id="countField"><label for="playerCount">Number of players</label><select id="playerCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option></select></div><div class="setup-grid">
     <div class="field"><label for="p1">Player 1</label><input id="p1" value="Player 1" maxlength="18"></div>
     <div class="field"><label for="p2">Player 2</label><input id="p2" value="Player 2" maxlength="18"></div>
-    <div class="field"><label for="legsTarget">Legs to win</label><input id="legsTarget" type="number" min="1" max="99" value="1"></div><div id="extraPlayers" class="wide setup-grid"></div><div class="field"><label for="startScore">Starting score</label><select id="startScore"><option>301</option><option selected>501</option><option>701</option><option value="custom">Custom</option></select></div>
+    <div id="extraPlayers" class="wide setup-grid"></div><div class="field"><label for="legsTarget">Legs to win</label><input id="legsTarget" type="number" min="1" max="99" value="1"></div><div class="field"><label for="startScore">Starting score</label><select id="startScore"><option>301</option><option selected>501</option><option>701</option><option value="custom">Custom</option></select></div>
     <div class="field"><label for="customScore">Custom score</label><input id="customScore" type="number" min="1" max="9999" value="501"></div>
     <div class="field"><label for="inRule">Game in</label><select id="inRule"><option value="straight">Any</option><option value="double">Double in</option></select></div>
     <div class="field"><label for="outRule">Game out</label><select id="outRule"><option value="double" selected>Double out</option><option value="straight">Any</option></select></div>
@@ -310,7 +322,17 @@ function fixedOrientation(){const w=document.documentElement.clientWidth,h=docum
 fixedOrientation();window.addEventListener('resize',fixedOrientation);window.addEventListener('orientationchange',()=>setTimeout(fixedOrientation,100));
 function pager(parent,items,limit,anchor){let page=0;let nav=document.createElement('div');nav.className='page-nav';let prev=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');prev.textContent='Previous';next.textContent='Next';nav.append(prev,label,next);parent.insertBefore(nav,anchor||null);function update(){const pages=Math.max(1,Math.ceil(items.length/limit));page=Math.min(page,pages-1);items.forEach((e,i)=>e.classList.toggle('page-off',Math.floor(i/limit)!==page));nav.classList.toggle('hidden',pages===1);label.textContent=(page+1)+' / '+pages;prev.disabled=page===0;next.disabled=page===pages-1;}prev.onclick=()=>{page--;update()};next.onclick=()=>{page++;update()};update();}
 const showV17=showTournament;showTournament=function(){showV17();const box=$('fixtures'),section=$('tournament');section.querySelector('.page-nav')?.remove();const items=Array.from(box.children);const h=Math.min(window.innerWidth,window.innerHeight)<360?Math.max(window.innerWidth,window.innerHeight)-300:Math.max(window.innerWidth,window.innerHeight)-285;pager(section,items,Math.max(2,Math.floor(h/65)),$('endTour'));};
-function setupPages(){const extra=$('extraPlayers');extra.querySelector('.page-nav')?.remove();const fields=Array.from(extra.children);if(fields.length){pager(extra,fields,4);const nav=extra.querySelector('.page-nav');if(nav)nav.style.gridColumn='1/-1';}const setup=$('setup'),grid=setup.querySelector('.setup-grid');setup.querySelector(':scope > .page-nav')?.remove();const items=Array.from(grid.children);items.forEach(e=>e.classList.remove('page-off'));if($('mode').value!=='single'){pager(setup,items.filter(e=>!e.classList.contains('hidden')),3,$('startBtn'));}}
+function setupPages(){
+ const extra=$('extraPlayers'),setup=$('setup'),grid=setup.querySelector('.setup-grid');
+ setup.querySelector(':scope > .page-nav')?.remove();extra.querySelector('.page-nav')?.remove();
+ const first=[$('p1').parentElement,$('p2').parentElement];
+ const players=[...first,...Array.from(extra.children)];
+ players.forEach(e=>e.classList.remove('page-off'));
+ Array.from(grid.children).forEach(e=>e.classList.remove('page-off'));
+ if($('mode').value!=='single'){
+  if(players.length>8) pager(setup,players,8,$('startBtn'));
+ }
+}
 const countChange=$('playerCount').onchange;$('playerCount').onchange=e=>{extraCleanup();countChange(e);setupPages();};function extraCleanup(){$('extraPlayers').querySelector('.page-nav')?.remove();}
 const modeChange=$('mode').onchange;$('mode').onchange=e=>{extraCleanup();modeChange(e);setupPages();};
 </script>
