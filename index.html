@@ -91,6 +91,16 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
 #setup input,#setup select{display:block;width:100%;min-width:0;height:34px;min-height:34px;max-height:34px;box-sizing:border-box;font-size:16px;line-height:normal;margin:0}
 #setup:has(#modeField.hidden) input,#setup:has(#modeField.hidden) select{height:clamp(34px,6dvh,52px);min-height:clamp(34px,6dvh,52px);max-height:clamp(34px,6dvh,52px)}
 #setup #countField{margin-bottom:5px}
+
+/* V25: full-height tournament setup, retaining existing pagination */
+#setup:has(#modeField:not(.hidden)){display:flex;flex-direction:column;justify-content:space-between;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));gap:clamp(4px,1dvh,10px)}
+#setup:has(#modeField:not(.hidden)) > .setup-grid{flex:1;min-height:0;align-content:space-evenly;gap:6px 12px}
+#setup:has(#modeField:not(.hidden)) input,#setup:has(#modeField:not(.hidden)) select{height:clamp(30px,5dvh,46px);min-height:clamp(30px,5dvh,46px);max-height:clamp(30px,5dvh,46px);padding:6px 8px}
+#setup:has(#modeField:not(.hidden)) .field label{font-size:13px}
+#setup:has(#modeField:not(.hidden)) #startBtn{min-height:clamp(40px,7dvh,54px);flex:none}
+#setup:has(#modeField:not(.hidden)) #extraPlayers{gap:4px 12px}
+#setup:has(#modeField:not(.hidden)) #extraPlayers:empty{display:none}
+@media(max-height:700px){#setup:has(#modeField:not(.hidden)){padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));gap:4px}#setup:has(#modeField:not(.hidden)) .field label{font-size:11px}#setup:has(#modeField:not(.hidden)) h1{margin:0}}
 </style>
 </head>
 <body>
