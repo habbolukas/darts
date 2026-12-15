@@ -82,6 +82,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
 #setup:has(#modeField.hidden) #startBtn{min-height:54px}
 #game .exit-icon{background:#111;color:#fff;font-size:13px;min-height:40px;padding:6px 10px;right:6px}
 #game .score-card{padding-left:54px;padding-right:54px}
+#previousRow{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:4px;min-height:24px}#previousName{font-size:11px;color:#666;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#previousLog{display:flex;gap:4px;margin:0;min-height:0}#previousLog .dart-chip{min-width:36px;padding:4px;font-size:11px;color:#666;background:#eee}#previousLog .empty{color:#999;background:#f4f4f4}
 </style>
 </head>
 <body>
@@ -117,6 +118,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
   </section>
   <div class="status" id="status">Tap a segment to score your dart.</div>
   <section class="controls">
+    <div id="previousRow"><span id="previousName">Previous turn</span><div id="previousLog" class="last-darts"></div></div>
     <div class="actions">
       <button class="secondary" id="undoBtn">↶ Undo dart</button>
       <div class="last-darts" id="dartLog"></div>
@@ -201,11 +203,12 @@ function finishLeg(i){
  const p=state.players[i];p.legs++;if(p.legs>=state.target){state.finished=true;state.win=p.name;state.winnerIndex=i;render();document.getElementById("status").textContent=p.name+" wins the match!";return;}
  resetLeg(p.name+" wins leg "+state.leg+". Next leg.");
 }
-function resetLeg(message){state.leg++;state.starter=(state.starter+1)%state.players.length;state.turn=state.starter;state.round=1;state.darts=[];state.suddenMode=false;state.tieScores=state.players.map(()=>0);state.tieRound=0;state.players.forEach(p=>{p.score=state.total;p.started=document.getElementById("inRule").value==="straight"});state.turnStart=state.total;state.turnStarted=state.players[state.turn].started;render();document.getElementById("status").textContent=message;}
+function rememberTurn(){if(state.darts.length)state.previousTurn={name:state.players[state.turn].name,darts:state.darts.slice()};}
+function resetLeg(message){rememberTurn();state.leg++;state.starter=(state.starter+1)%state.players.length;state.turn=state.starter;state.round=1;state.darts=[];state.suddenMode=false;state.tieScores=state.players.map(()=>0);state.tieRound=0;state.players.forEach(p=>{p.score=state.total;p.started=document.getElementById("inRule").value==="straight"});state.turnStart=state.total;state.turnStarted=state.players[state.turn].started;render();document.getElementById("status").textContent=message;}
 function nextTurn(){
  if(!state||state.finished||!state.darts.length)return;
  if(state.suddenMode&&state.darts.length!==3)return;
- state.darts=[];let message="Next player’s turn.";
+ rememberTurn();state.darts=[];let message="Next player’s turn.";
  if(state.suddenMode){
  const pos=state.contenders.indexOf(state.turn);
  if(pos+1<state.contenders.length)state.turn=state.contenders[pos+1];
@@ -222,6 +225,7 @@ function render(){
  document.getElementById("dartsCount").textContent=state.darts.length+" / 3";
  document.getElementById("legInfo").textContent=state.suddenMode?"Sudden death · "+state.tieRound:"Leg "+state.leg+" · First to "+state.target;
  document.getElementById("ruleInfo").textContent=state.suddenMode?"Highest total wins":state.total+" · "+(document.getElementById("outRule").value==="double"?"Double out":"Straight out");
+ const previous=state.previousTurn;$("previousName").textContent=previous?"Previous: "+previous.name:"Previous turn";const prevLog=$("previousLog");prevLog.replaceChildren();for(let i=0;i<3;i++){const d=previous?.darts[i],chip=document.createElement("span");chip.className="dart-chip"+(d?"":" empty");chip.textContent=d?d.label.replace("Outer bull","25").replace("Bullseye","50"):"—";prevLog.append(chip);}
  const log=document.getElementById("dartLog");log.replaceChildren();
  for(let i=0;i<3;i++){const d=state.darts[i],chip=document.createElement("span");chip.className="dart-chip"+(d?"":" empty");chip.textContent=d?d.label.replace("Outer bull","25").replace("Bullseye","50"):"—";log.append(chip);}
  board.querySelectorAll(".hit-marker").forEach(n=>n.remove());
