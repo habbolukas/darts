@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Simple Darts</title>
+<title>Olle Darts</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{color-scheme:dark;--bg:#090909;--panel:#171717;--line:#333;--white:#f5f5f5;--muted:#aaa;--red:#d71920}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:"Times New Roman", Times, serif}
 button,input,select{font:inherit}button{border:0;border-radius:14px;min-height:54px;padding:12px 16px;font-weight:750;cursor:pointer}
 .app{max-width:620px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -83,11 +83,13 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
 #game .exit-icon{background:#111;color:#fff;font-size:13px;min-height:40px;padding:6px 10px;right:6px}
 #game .score-card{padding-left:54px;padding-right:54px}
 #previousRow{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:4px;min-height:24px}#previousName{font-size:11px;color:#666;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#previousLog{display:flex;gap:4px;margin:0;min-height:0}#previousLog .dart-chip{min-width:36px;padding:4px;font-size:11px;color:#666;background:#eee}#previousLog .empty{color:#999;background:#f4f4f4}
+
+*, svg text {font-family:"Times New Roman", Times, serif !important;}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="brand">SIMPLE DARTS</div><button id="homeBack" class="hidden">Back</button><button class="pill secondary hidden" id="exitBtn" style="min-height:32px">Exit game</button></header>
+<header><div class="brand">OLLE DARTS</div><button id="homeBack" class="hidden">Back</button><button class="pill secondary hidden" id="exitBtn" style="min-height:32px">Exit game</button></header>
 
 <nav id="tabs" style="display:flex;gap:4px;padding:8px"><button id="quickTab" class="primary">Quick Play</button><button id="tourTab" class="secondary" style="width:100%">Tournament</button></nav><section id="hub" class="hidden" style="overflow:auto;padding:12px;flex:1"></section><section class="setup" id="setup">
   <h1 id="setupTitle">Quick Play</h1><div id="modeField" class="field hidden"><label for="mode">Game mode</label><select id="mode"><option value="single">Single match</option><option value="knockout">Knockout tournament</option><option value="roundrobin">Round-robin tournament</option></select></div>
@@ -126,7 +128,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
       <button class="secondary wide hidden" id="newBtn">New game</button>
     </div>
   </section>
-<div class="footer">SIMPLE DARTS</div>
+<div class="footer">OLLE DARTS</div>
 </section>
 </div>
 <script>
