@@ -67,11 +67,26 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
 .match-start{background:#111;color:#fff;min-height:36px;padding:6px 12px;flex-shrink:0}
 #setup,#hub,#tournament{overflow:hidden!important;flex:1;min-height:0}#tournament{display:flex;flex-direction:column}#fixtures{flex:1;min-height:0;overflow:hidden}#tournament h1{flex:none}#tournament #endTour{flex:none;min-height:36px;padding:6px} .page-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0;flex:none}.page-nav button{min-height:32px;padding:4px 12px;background:#111;color:#fff}.page-nav button:disabled{opacity:.3}.page-off{display:none!important}
 #setup .setup-grid{gap:5px}#setup input,#setup select{min-height:34px;padding:5px}#setup .subtle{display:none}#setup h1{font-size:20px}#setup .field label{font-size:11px}
+
+/* V20: dedicated home and full-height quick setup */
+#tabs{flex:1;flex-direction:column;justify-content:center;gap:14px!important;padding:24px!important}
+#tabs button{background:#111;color:#fff;width:100%;min-height:72px;font-size:20px}
+#homeBack{background:#111;color:#fff;min-height:36px;padding:6px 14px}
+.app:has(#tabs:not(.hidden)) header{justify-content:center;padding-top:calc(20px + env(safe-area-inset-top))}
+.app:has(#tabs:not(.hidden)) .brand{font-size:24px}
+.app>header{padding-top:calc(10px + env(safe-area-inset-top))}
+#setup:has(#modeField.hidden){display:flex;flex-direction:column;justify-content:space-between;margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));gap:8px}
+#setup:has(#modeField.hidden) .setup-grid{flex:1;align-content:space-evenly;gap:8px 12px}
+#setup:has(#modeField.hidden) input,#setup:has(#modeField.hidden) select{min-height:clamp(34px,6dvh,52px);padding:8px}
+#setup:has(#modeField.hidden) .field label{font-size:13px}
+#setup:has(#modeField.hidden) #startBtn{min-height:54px}
+#game .exit-icon{background:#111;color:#fff;font-size:13px;min-height:40px;padding:6px 10px;right:6px}
+#game .score-card{padding-left:54px;padding-right:54px}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div class="brand">SIMPLE DARTS</div><button class="pill secondary hidden" id="exitBtn" style="min-height:32px">Exit game</button></header>
+<header><div class="brand">SIMPLE DARTS</div><button id="homeBack" class="hidden">Back</button><button class="pill secondary hidden" id="exitBtn" style="min-height:32px">Exit game</button></header>
 
 <nav id="tabs" style="display:flex;gap:4px;padding:8px"><button id="quickTab" class="primary">Quick Play</button><button id="tourTab" class="secondary" style="width:100%">Tournament</button></nav><section id="hub" class="hidden" style="overflow:auto;padding:12px;flex:1"></section><section class="setup" id="setup">
   <h1 id="setupTitle">Quick Play</h1><div id="modeField" class="field hidden"><label for="mode">Game mode</label><select id="mode"><option value="single">Single match</option><option value="knockout">Knockout tournament</option><option value="roundrobin">Round-robin tournament</option></select></div>
@@ -86,14 +101,14 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
     <div class="field"><label for="sudden">After round limit</label><select id="sudden"><option value="off">End game</option><option value="on">Sudden death</option></select></div>
   </div>
   <p class="subtle">Pass the phone between players. First to the selected number of legs wins.</p>
-  <button class="primary" id="startBtn">Start game</button>
+  <button class="primary" id="startBtn">Start</button>
 </section>
 
 <section id="tournament" class="hidden" style="overflow:auto;min-height:0;padding:12px"><h1 id="tourTitle"></h1><button id="viewBracket" class="primary" style="margin-bottom:12px">View bracket</button><div id="fixtures"></div><button id="endTour" class="secondary">Exit tournament</button></section><section id="game" class="hidden">
   <section class="score-card">
     <div class="score-row" id="scores"></div>
     <div class="active-line" id="activeName"></div>
-    <button class="exit-icon" id="gameExit" aria-label="Exit game">⇥</button>
+    <button class="exit-icon" id="gameExit" aria-label="Exit game">Exit</button>
     <div class="round-line"><span id="legInfo"></span><span id="ruleInfo"></span><span id="turnInfo"></span></div>
   </section>
   <section class="board-wrap">
@@ -240,9 +255,9 @@ function applyRules(r){if(r)for(const id of ruleIds)if(r[id]!=null)$(id).value=r
 function persist(){try{localStorage.setItem(storageKey,JSON.stringify(saved));}catch(e){alert('Unable to save tournament on this device.');}}
 function saveProgress(){if(!tour||viewingArchive)return;let match=null;if(currentMatch)for(let r=0;r<tour.rounds.length;r++){let i=tour.rounds[r].indexOf(currentMatch);if(i>=0)match=[r,i];}saved.active={tour:JSON.parse(JSON.stringify(tour)),match,state:match?state:null};persist();}
 function completed(){return tour.mode==='knockout'?tour.rounds.at(-1).length===1&&tour.rounds.at(-1)[0].done:tour.rounds[0].every(m=>m.done);}
-const originalShow=showTournament;showTournament=function(){originalShow();$('tourTitle').textContent=tour.name||$('tourTitle').textContent;$('tabs').classList.remove('hidden');$('hub').classList.add('hidden');$('endTour').textContent='Back to tournaments';if(!viewingArchive){if(completed()){saved.history=[JSON.parse(JSON.stringify(tour)),...saved.history.filter(t=>t.id!==tour.id)].slice(0,3);saved.active=null;viewingArchive=true;persist();}else saveProgress();}};
+const originalShow=showTournament;showTournament=function(){originalShow();$('tourTitle').textContent=tour.name||$('tourTitle').textContent;$('tabs').classList.add('hidden');$('hub').classList.add('hidden');$('endTour').textContent='Back to tournaments';if(!viewingArchive){if(completed()){saved.history=[JSON.parse(JSON.stringify(tour)),...saved.history.filter(t=>t.id!==tour.id)].slice(0,3);saved.active=null;viewingArchive=true;persist();}else saveProgress();}};
 const originalRender=render;render=function(){originalRender();$('tabs').classList.add('hidden');saveProgress();};
-function hideScreens(){for(const id of ['setup','hub','game','tournament','exitBtn'])$(id).classList.add('hidden');$('tabs').classList.remove('hidden');}
+function hideScreens(){for(const id of ['setup','hub','game','tournament','exitBtn'])$(id).classList.add('hidden');$('tabs').classList.add('hidden');$('homeBack').classList.remove('hidden');}
 function tabStyle(isTour){$('quickTab').className=isTour?'secondary':'primary';$('tourTab').className=isTour?'primary':'secondary';$('quickTab').style.width='100%';}
 function quick(){hideScreens();tour=null;state=null;currentMatch=null;viewingArchive=false;tabStyle(false);$('setup').classList.remove('hidden');$('setupTitle').textContent='Quick Play';$('modeField').classList.add('hidden');$('tourNameField').classList.add('hidden');$('mode').value='single';$('mode').onchange();}
 function hub(){hideScreens();tour=null;state=null;currentMatch=null;viewingArchive=false;tabStyle(true);$('hub').classList.remove('hidden');const box=$('hub');box.replaceChildren();function heading(t){const h=document.createElement('h1');h.textContent=t;box.append(h);}function button(t,fn){const b=document.createElement('button');b.className='primary';b.style.marginBottom='10px';b.textContent=t;b.onclick=fn;box.append(b);}heading('Tournaments');if(saved.active){button('Continue: '+saved.active.tour.name,()=>{const a=JSON.parse(JSON.stringify(saved.active));tour=a.tour;applyRules(tour.rules);if(a.match&&a.state){currentMatch=tour.rounds[a.match[0]][a.match[1]];state=a.state;hideScreens();$('game').classList.remove('hidden');$('exitBtn').classList.remove('hidden');render();$('status').textContent='Match resumed';}else showTournament();});}button('New tournament',()=>{if(saved.active&&!confirm('Replace the ongoing tournament?'))return;hideScreens();$('setup').classList.remove('hidden');$('setupTitle').textContent='New tournament';$('modeField').classList.remove('hidden');$('tourNameField').classList.remove('hidden');$('mode').value='knockout';$('mode').onchange();});heading('Previous tournaments');for(const t of saved.history)button(t.name+' · '+t.names.length+' players',()=>{tour=JSON.parse(JSON.stringify(t));viewingArchive=true;showTournament();});if(!saved.history.length){const p=document.createElement('p');p.textContent='No completed tournaments yet.';box.append(p);}}
@@ -250,7 +265,9 @@ $('mode').querySelector('[value=single]').hidden=true;
 $('quickTab').onclick=quick;$('tourTab').onclick=hub;$('endTour').onclick=hub;
 $('exitBtn').onclick=()=>{if(currentMatch){if(state.finished){$('newBtn').click();return;}saveProgress();hub();}else if(state.finished||confirm('End this game?'))quick();};
 const oldNew=$('newBtn').onclick;$('newBtn').onclick=()=>{if(currentMatch)oldNew();else quick();};
-quick();
+function home(){hideScreens();tour=null;state=null;currentMatch=null;viewingArchive=false;$('tabs').classList.remove('hidden');$('homeBack').classList.add('hidden');}
+$('homeBack').onclick=()=>{if(!$('setup').classList.contains('hidden')&&$('mode').value!=='single')hub();else if(!$('tournament').classList.contains('hidden'))hub();else home();};
+home();
 if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
 
 const showBeforeBracket=showTournament;
