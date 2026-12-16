@@ -113,6 +113,7 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
 #setup:has(#modeField:not(.hidden)) h1{margin:0}
 #setup:has(#modeField:not(.hidden)) .page-nav{margin:0}
 #setup:has(#modeField:not(.hidden)):has(> .page-nav:not(.hidden)){grid-template-rows:auto auto auto minmax(0,1fr) auto auto}
+#middling{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:24px;text-align:center}#middling button{min-height:54px;overflow-wrap:anywhere}#roundCounter{font-weight:bold;font-size:13px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -135,12 +136,12 @@ html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-
   <button class="primary" id="startBtn">Start</button>
 </section>
 
-<section id="tournament" class="hidden" style="overflow:auto;min-height:0;padding:12px"><h1 id="tourTitle"></h1><button id="viewBracket" class="primary" style="margin-bottom:12px">View bracket</button><div id="fixtures"></div><button id="endTour" class="secondary">Exit tournament</button></section><section id="game" class="hidden">
+<section id="middling" class="hidden"><h1>Middling</h1><p>Who hit closest to the bull?</p><button class="primary" id="middle0"></button><button class="primary" id="middle1"></button><button class="secondary" id="middleCancel">Back</button></section><section id="tournament" class="hidden" style="overflow:auto;min-height:0;padding:12px"><h1 id="tourTitle"></h1><button id="viewBracket" class="primary" style="margin-bottom:12px">View bracket</button><div id="fixtures"></div><button id="endTour" class="secondary">Exit tournament</button></section><section id="game" class="hidden">
   <section class="score-card">
     <div class="score-row" id="scores"></div>
     <div class="active-line" id="activeName"></div>
     <button class="exit-icon" id="gameExit" aria-label="Exit game">Exit</button>
-    <div class="round-line"><span id="legInfo"></span><span id="ruleInfo"></span><span id="turnInfo"></span></div>
+    <div id="roundCounter"></div><div class="round-line"><span id="legInfo"></span><span id="ruleInfo"></span><span id="turnInfo"></span></div>
   </section>
   <section class="board-wrap">
     <div class="board-heading"><span>Tap outside scoring ring for a miss</span><span id="dartsCount">0 / 3</span></div>
@@ -189,10 +190,16 @@ drawBoard();
 let state=null, tour=null, currentMatch=null;
 const $=id=>document.getElementById(id);
 function setupGame(){
+ const names=currentMatch?currentMatch.ids.map(i=>tour.names[i]):[1,2].map(i=>$("p"+i).value.trim()||"Player "+i);
+ hideScreens();$('homeBack').classList.add('hidden');$('middling').classList.remove('hidden');
+ names.forEach((name,i)=>{const b=$('middle'+i);b.textContent=name;b.onclick=()=>{$('middling').classList.add('hidden');$('homeBack').classList.remove('hidden');beginGame(i);};});
+ $('middleCancel').onclick=()=>{$('middling').classList.add('hidden');if(currentMatch){$('homeBack').classList.remove('hidden');showTournament();}else $('setup').classList.remove('hidden');$('homeBack').classList.remove('hidden');};
+}
+function beginGame(starter){
  const start=document.getElementById("startScore").value;
  const total=start==="custom"?Math.max(1,Number(document.getElementById("customScore").value)||501):Number(start);
  state={players:(currentMatch?currentMatch.ids.map(i=>tour.names[i]):[1,2].map(i=>$("p"+i).value.trim()||"Player "+i)).map(name=>({name,legs:0,score:total,started:document.getElementById("inRule").value==="straight"})),total,turn:0,round:1,darts:[],turnStart:total,history:[],maxRounds:Math.max(0,Number(document.getElementById("maxRounds").value)||0),sudden:document.getElementById("sudden").value==="on",suddenMode:false,tieScores:[],tieRound:0,finished:false,win:null};
- state.leg=1;state.starter=0;state.target=Math.max(1,Math.min(99,Math.floor(Number(document.getElementById("legsTarget").value)||1)));state.tieScores=state.players.map(()=>0);state.turnStarted=state.players[0].started;document.getElementById("exitBtn").classList.remove("hidden");
+ state.leg=1;state.starter=starter;state.turn=starter;state.target=Math.max(1,Math.min(99,Math.floor(Number(document.getElementById("legsTarget").value)||1)));state.tieScores=state.players.map(()=>0);state.turnStarted=state.players[starter].started;document.getElementById("exitBtn").classList.remove("hidden");
  document.getElementById("status").textContent="Tap a segment to score your dart.";
  document.getElementById("setup").classList.add("hidden");document.getElementById("game").classList.remove("hidden");render();
 }
@@ -249,6 +256,7 @@ function nextTurn(){
 function finishByScore(){const best=Math.min(...state.players.map(p=>p.score));const tied=state.players.map((p,i)=>p.score===best?i:-1).filter(i=>i>=0);if(tied.length===1){finishLeg(tied[0]);return;}if(state.target===1){state.finished=true;state.win="Tie";render();document.getElementById("activeName").textContent="Tied game";document.getElementById("status").textContent="Round limit reached — tied game.";}else resetLeg("Tied leg — no leg awarded.");}
 function render(){
  const p=state.players[state.turn];
+ $("roundCounter").textContent="Round "+(state.maxRounds?Math.min(state.round,state.maxRounds)+" / "+state.maxRounds:state.round);
  const scores=document.getElementById("scores");scores.replaceChildren();scores.style.setProperty("--cols",state.players.length>6?4:Math.min(3,state.players.length));scores.classList.toggle("many",state.players.length>6);state.players.forEach((pl,i)=>{const slot=document.createElement("div");slot.className="score-slot"+(i===state.turn?" active":"");slot.title=pl.name;const name=document.createElement("div");name.className="player";name.textContent=pl.name;const score=document.createElement("div");score.className="score";score.textContent=state.suddenMode?state.tieScores[i]:pl.score;const legs=document.createElement("div");legs.className="legs";legs.textContent=pl.legs+" legs";slot.append(name,score,legs);scores.append(slot);});
  document.getElementById("activeName").textContent=state.finished?(state.win==="Tie"?"Tied game":state.win+" wins!"):"Active player: "+p.name;
  document.getElementById("turnInfo").textContent=state.finished?"Finished":(state.suddenMode||p.started?"":"Double in · ")+(3-state.darts.length)+" darts left";
@@ -291,7 +299,7 @@ function saveProgress(){if(!tour||viewingArchive)return;let match=null;if(curren
 function completed(){return tour.mode==='knockout'?tour.rounds.at(-1).length===1&&tour.rounds.at(-1)[0].done:tour.rounds[0].every(m=>m.done);}
 const originalShow=showTournament;showTournament=function(){originalShow();$('tourTitle').textContent=tour.name||$('tourTitle').textContent;$('tabs').classList.add('hidden');$('hub').classList.add('hidden');$('endTour').textContent='Back to tournaments';if(!viewingArchive){if(completed()){saved.history=[JSON.parse(JSON.stringify(tour)),...saved.history.filter(t=>t.id!==tour.id)].slice(0,3);saved.active=null;viewingArchive=true;persist();}else saveProgress();}};
 const originalRender=render;render=function(){originalRender();$('tabs').classList.add('hidden');saveProgress();};
-function hideScreens(){for(const id of ['setup','hub','game','tournament','exitBtn'])$(id).classList.add('hidden');$('tabs').classList.add('hidden');$('homeBack').classList.remove('hidden');}
+function hideScreens(){for(const id of ['setup','hub','game','tournament','exitBtn','middling'])$(id).classList.add('hidden');$('tabs').classList.add('hidden');$('homeBack').classList.remove('hidden');}
 function tabStyle(isTour){$('quickTab').className=isTour?'secondary':'primary';$('tourTab').className=isTour?'primary':'secondary';$('quickTab').style.width='100%';}
 function quick(){hideScreens();$('inRule').value='straight';$('outRule').value='straight';tour=null;state=null;currentMatch=null;viewingArchive=false;tabStyle(false);$('setup').classList.remove('hidden');$('setupTitle').textContent='Quick Play';$('modeField').classList.add('hidden');$('tourNameField').classList.add('hidden');$('mode').value='single';$('mode').onchange();}
 function hub(){hideScreens();tour=null;state=null;currentMatch=null;viewingArchive=false;tabStyle(true);$('hub').classList.remove('hidden');const box=$('hub');box.replaceChildren();function heading(t){const h=document.createElement('h1');h.textContent=t;box.append(h);}function button(t,fn){const b=document.createElement('button');b.className='primary';b.style.marginBottom='10px';b.textContent=t;b.onclick=fn;box.append(b);}heading('Tournaments');if(saved.active){button('Continue: '+saved.active.tour.name,()=>{const a=JSON.parse(JSON.stringify(saved.active));tour=a.tour;applyRules(tour.rules);if(a.match&&a.state){currentMatch=tour.rounds[a.match[0]][a.match[1]];state=a.state;hideScreens();$('game').classList.remove('hidden');$('exitBtn').classList.remove('hidden');render();$('status').textContent='Match resumed';}else showTournament();});}button('New tournament',()=>{if(saved.active&&!confirm('Replace the ongoing tournament?'))return;hideScreens();$('setup').classList.remove('hidden');$('setupTitle').textContent='New tournament';$('inRule').value='straight';$('outRule').value='double';$('modeField').classList.remove('hidden');$('tourNameField').classList.remove('hidden');$('mode').value='knockout';$('mode').onchange();});heading('Previous tournaments');for(const t of saved.history)button(t.name+' · '+t.names.length+' players',()=>{tour=JSON.parse(JSON.stringify(t));viewingArchive=true;showTournament();});if(!saved.history.length){const p=document.createElement('p');p.textContent='No completed tournaments yet.';box.append(p);}}
